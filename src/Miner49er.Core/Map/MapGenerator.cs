@@ -1010,8 +1010,12 @@ public static class MapGenerator
             new Item(chestPos, ItemKind.BossChest, ItemPlacement.Toolbox),
         };
 
-        // Spawn at the bottom of the south corridor, one row from the border.
+        // Spawn at the bottom of the south corridor, one row from the border, on a small dry
+        // landing: a water spawn tile is unsafe, so the miner would be moved to the nearest dry
+        // ground instead, which is the octopus's island.
         var spawn = new GridPos(cx, H - 2);
+        grid.Set(spawn, TileType.Floor);
+        grid.Set(new GridPos(cx + 1, H - 2), TileType.Floor);
 
         return new GeneratedMap
         {

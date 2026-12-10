@@ -601,7 +601,7 @@ public partial class MatchHost : Node
 			_spawnByMiner[mid] = sp;
 		}
 
-		if (newFloor == 21)
+		if (newFloor == 51)
 		{
 			newSim.AddOctopus(newMap.Center);
 		}
