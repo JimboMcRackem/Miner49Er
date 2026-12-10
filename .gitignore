@@ -40,3 +40,7 @@ __pycache__/
 /_preview_goat_walk/
 /.superpowers/
 /art/
+
+# Personal task lists
+/ToDo/
+/Done/
