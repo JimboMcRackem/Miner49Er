@@ -104,7 +104,8 @@ public partial class Lobby : Control
 		_mapSizePicker.ItemSelected += _ => SuggestTimerForMapSize();
 		leftCol.AddChild(_mapSizePicker);
 
-		_startFloorPicker = new SpinBox { MinValue = 1, MaxValue = 50, Step = 1, Value = savedStartFloor };
+		_startFloorPicker = new SpinBox { MinValue = 1, MaxValue = 51, Step = 1, Value = savedStartFloor,
+			TooltipText = "Floor to start the expedition on. 51 is the octopus boss arena." };
 		leftCol.AddChild(_startFloorPicker);
 
 		_modePicker.ItemSelected += _ =>

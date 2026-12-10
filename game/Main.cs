@@ -93,7 +93,9 @@ public partial class Main : Node2D
 			clientMapCfg.Flooding = nm.MatchFlooding;
 		}
 		FloorModifiers.Apply(floorModifier, clientMapCfg, new SimConfig());
-		var map = MapGenerator.Generate(clientMapCfg);
+		// Starting on floor 51 (a play-test shortcut) goes straight into the octopus arena.
+		bool bossStart = nm.MatchMode == GameMode.Expedition && startFloor == 51;
+		var map = bossStart ? MapGenerator.GenerateBossFloor(floorSeed) : MapGenerator.Generate(clientMapCfg);
 
 		int localMinerId = nm.LocalMinerId();
 
@@ -185,7 +187,12 @@ public partial class Main : Node2D
 			FloorModifiers.Apply(floorModifier, hostMapCfg, f1SimCfg);
 			f1SimCfg.ExpeditionTreasureKind = hostMapCfg.ExpeditionTreasureKind;
 			f1SimCfg.RequireArtifactAtExit  = hostMapCfg.TempleSectionCount > 0;
-			var hostMap = MapGenerator.Generate(hostMapCfg);
+			if (bossStart)
+			{
+				f1SimCfg.RequireChestForEscape = true;
+				f1SimCfg.MineEventPool = System.Array.Empty<MineEventKind>();   // the boss arena stays as built
+			}
+			var hostMap = bossStart ? MapGenerator.GenerateBossFloor(floorSeed) : MapGenerator.Generate(hostMapCfg);
 			GridPos? escapeTile = nm.MatchMode == GameMode.Expedition ? hostMap.EscapeTile : null;
 			var sim = new Simulation(
 				hostMap.Grid,
@@ -234,7 +241,11 @@ public partial class Main : Node2D
 				foreach (var (minerId, _) in botConfigs)
 					sim.SetMinerHeld(minerId, ItemKind.Detonator);
 			}
-			if (nm.MatchMode == GameMode.Expedition)
+			if (bossStart)
+			{
+				sim.AddOctopus(hostMap.Center);
+			}
+			else if (nm.MatchMode == GameMode.Expedition)
 			{
 				int monsterCount = MonsterRoster.CountFor(hostMap.Grid.Width, hostMap.Grid.Height, startFloor);
 				var roster = MonsterSpawner.PlaceFor(hostMap, soloSpawn, monsterCount, startFloor, hostMapCfg.Seed);

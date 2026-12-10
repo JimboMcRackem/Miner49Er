@@ -155,6 +155,19 @@ public class ChestLootTests
     }
 
     [Fact]
+    public void BossFloor_miner_spawns_at_the_far_end_of_the_corridor_not_beside_the_octopus()
+    {
+        var map = MapGenerator.GenerateBossFloor(1);
+        var sim = new Simulation(map.Grid, new SimConfig(), map.Center, escapeTile: map.EscapeTile);
+        sim.AddOctopus(map.Center);
+
+        var spawn = sim.FreeSpawnNear(map.Spawns[0]);
+
+        Assert.Equal(map.Spawns[0], spawn);
+        Assert.True(spawn.ChebyshevTo(map.Center) > 10);
+    }
+
+    [Fact]
     public void GeneratedMap_EscapeTile_equals_Spawns0_for_normal_maps()
     {
         var cfg = MapConfig.FloorConfig(1, 7);
