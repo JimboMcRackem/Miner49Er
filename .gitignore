@@ -34,3 +34,9 @@ Thumbs.db
 # Python bytecode from the sprite tools
 __pycache__/
 *.pyc
+
+# Local scratch: screenshots, sprite previews, brainstorm cache, C64 review images
+/Temp/
+/_preview_goat_walk/
+/.superpowers/
+/art/

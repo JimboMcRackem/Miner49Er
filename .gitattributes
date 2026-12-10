@@ -1,0 +1,3 @@
+# Godot writes these with LF; keep them LF so core.autocrlf does not flag every reimport.
+*.import  text eol=lf
+*.uid     text eol=lf
