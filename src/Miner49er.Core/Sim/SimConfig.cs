@@ -119,6 +119,9 @@ public sealed class SimConfig
     public int ArtifactGoldBonus { get; set; } = 30;   // about two shop purchases
     public int JarGold { get; set; } = 3;
     public bool DynamiteEnabled { get; set; } = true;
+    // Boss arena: its walls are unbreakable, so with nothing to plant on the plant key throws the
+    // stick instead (the same as the throw key) rather than doing nothing.
+    public bool PlantThrowsWhenNoWall { get; set; } = false;
     // Detonators-Only mode: the detonator is the miner's sole, permanent mining tool,
     // so a fresh one is re-granted whenever the reel is spent (detonated or wire-snapped).
     public bool UnlimitedDetonators { get; set; } = false;

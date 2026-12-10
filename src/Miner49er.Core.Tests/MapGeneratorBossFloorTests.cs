@@ -69,13 +69,12 @@ public class MapGeneratorBossFloorTests
     }
 
     [Fact]
-    public void Interior_corner_tiles_are_deep_water()
+    public void Maze_wall_corners_cannot_be_waded_through()
     {
-        var map    = Make();
-        var center = map.Center;
-        // Far diagonal from center — should be deep water
-        var farCorner = new GridPos(center.X - 8, center.Y - 8);
-        Assert.Equal(TileType.DeepWater, map.Grid.Get(farCorner));
+        var map = Make();
+        // Where four channel walls meet (between channel lines 2 and 5) is always solid or lake.
+        var t = map.Grid.Get(new GridPos(3, 3));
+        Assert.True(t is TileType.ImpermeableRock or TileType.Rock or TileType.DeepWater, $"{t}");
     }
 
     [Fact]

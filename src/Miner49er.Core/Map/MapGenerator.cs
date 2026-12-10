@@ -957,65 +957,134 @@ public static class MapGenerator
         }
     }
 
-    /// <summary>Produces the fixed-structure boss floor: a 40x40 arena with deep water
-    /// filling the interior, cross-shaped shallow-water corridors for navigation, a 5x5
-    /// central floor island, and the victory chest one tile south of center.</summary>
+    /// <summary>Produces the boss floor: a 40x40 maze of one-tile shallow-water channels cut
+    /// through solid rock, seeded per run. Channels loop, so there is always more than one route
+    /// from the spawn to the central island (octopus and victory chest) and on to the exit at the
+    /// top, and they also branch into dead ends. A few walls are plain rock a blast can open as a
+    /// shortcut, and deep-water lakes in the walls let the octopus swim where miners cannot.</summary>
     public static GeneratedMap GenerateBossFloor(int seed)
     {
         const int W = 40, H = 40;
+        const int Cells = 12, Pitch = 3, Origin = 2;      // channel tiles at 2, 5, ... 35
+        var rng  = new Random(seed);
         var grid = new TileGrid(W, H);
-
-        // Fill interior with deep water.
         foreach (var p in grid.Positions())
-            grid.Set(p, TileType.DeepWater);
+            grid.Set(p, TileType.ImpermeableRock);
 
-        // Border — impermeable rock.
-        for (int x = 0; x < W; x++)
+        GridPos Tile(int cx_, int cy_) => new(Origin + cx_ * Pitch, Origin + cy_ * Pitch);
+        // The two wall tiles between a cell and its east (dx=1) or south (dy=1) neighbour.
+        GridPos[] Between(int cx_, int cy_, int dx, int dy)
         {
-            grid.Set(new GridPos(x, 0),     TileType.ImpermeableRock);
-            grid.Set(new GridPos(x, H - 1), TileType.ImpermeableRock);
-        }
-        for (int y = 0; y < H; y++)
-        {
-            grid.Set(new GridPos(0,     y), TileType.ImpermeableRock);
-            grid.Set(new GridPos(W - 1, y), TileType.ImpermeableRock);
+            var t = Tile(cx_, cy_);
+            return new[] { new GridPos(t.X + dx, t.Y + dy), new GridPos(t.X + 2 * dx, t.Y + 2 * dy) };
         }
 
-        int cx = W / 2, cy = H / 2;
-
-        // Horizontal corridor (2 tiles wide, rows cy and cy+1).
-        for (int x = 1; x < W - 1; x++)
+        // 1. A perfect maze by randomised depth-first search: every cell reachable, many dead ends.
+        var carved  = new HashSet<(int, int, int, int)>();
+        var visited = new bool[Cells, Cells];
+        var stack   = new Stack<(int X, int Y)>();
+        stack.Push((Cells / 2, Cells - 1));
+        visited[Cells / 2, Cells - 1] = true;
+        var dirs = new (int X, int Y)[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+        while (stack.Count > 0)
         {
-            grid.Set(new GridPos(x, cy),     TileType.ShallowWater);
-            grid.Set(new GridPos(x, cy + 1), TileType.ShallowWater);
+            var (x, y) = stack.Peek();
+            var options = new List<(int X, int Y)>();
+            foreach (var (dx, dy) in dirs)
+            {
+                int nx = x + dx, ny = y + dy;
+                if (nx >= 0 && ny >= 0 && nx < Cells && ny < Cells && !visited[nx, ny]) options.Add((nx, ny));
+            }
+            if (options.Count == 0) { stack.Pop(); continue; }
+            var (ox, oy) = options[rng.Next(options.Count)];
+            visited[ox, oy] = true;
+            carved.Add(EdgeKey(x, y, ox, oy));
+            stack.Push((ox, oy));
         }
 
-        // Vertical corridor (2 tiles wide, columns cx and cx+1).
-        for (int y = 1; y < H - 1; y++)
+        // 2. Every internal edge the maze left closed may become a loop (another route) or a rock
+        //    wall a blast can break; the rest stay solid.
+        var closed = new List<(int, int, int, int)>();
+        for (int y = 0; y < Cells; y++)
+            for (int x = 0; x < Cells; x++)
+            {
+                if (x + 1 < Cells && !carved.Contains(EdgeKey(x, y, x + 1, y))) closed.Add(EdgeKey(x, y, x + 1, y));
+                if (y + 1 < Cells && !carved.Contains(EdgeKey(x, y, x, y + 1))) closed.Add(EdgeKey(x, y, x, y + 1));
+            }
+        var diggable = new List<(int, int, int, int)>();
+        foreach (var e in closed)
         {
-            grid.Set(new GridPos(cx,     y), TileType.ShallowWater);
-            grid.Set(new GridPos(cx + 1, y), TileType.ShallowWater);
+            double roll = rng.NextDouble();
+            if (roll < 0.14) carved.Add(e);
+            else if (roll < 0.26) diggable.Add(e);
         }
 
-        // Central island — 5x5 Floor tiles (Chebyshev distance <= 2 from center).
-        for (int dy = -2; dy <= 2; dy++)
-            for (int dx = -2; dx <= 2; dx++)
-                grid.Set(new GridPos(cx + dx, cy + dy), TileType.Floor);
+        int cx = W / 2, cy = H / 2;                       // 20: also a channel line
+        var center = new GridPos(cx, cy);
+        var spawn  = new GridPos(cx, H - 3);              // below the bottom channel row (35)
+        var exit   = new GridPos(cx, 1);                  // above the top channel row (2)
 
-        var center   = new GridPos(cx, cy);
+        void Paint()
+        {
+            foreach (var p in grid.Positions())
+                if (grid.Get(p) != TileType.ImpermeableRock) grid.Set(p, TileType.ImpermeableRock);
+            for (int y = 0; y < Cells; y++)
+                for (int x = 0; x < Cells; x++)
+                    grid.Set(Tile(x, y), TileType.ShallowWater);
+            foreach (var (ax, ay, bx, by) in carved)
+                foreach (var t in Between(ax, ay, bx - ax, by - ay)) grid.Set(t, TileType.ShallowWater);
+            foreach (var (ax, ay, bx, by) in diggable)
+                foreach (var t in Between(ax, ay, bx - ax, by - ay)) grid.Set(t, TileType.Rock);
+            // Central island, 5x5 dry floor; it joins the channels that reach it.
+            for (int dy = -2; dy <= 2; dy++)
+                for (int dx = -2; dx <= 2; dx++)
+                    grid.Set(new GridPos(cx + dx, cy + dy), TileType.Floor);
+            // Dry landing to spawn on (a water spawn tile is unsafe, so the miner would be moved
+            // to the nearest dry ground: the octopus's island), and the exit tile.
+            // Both are short dry strips touching three channels, so neither is a choke point.
+            for (int x = cx - Pitch; x <= cx + Pitch; x++)
+            {
+                grid.Set(new GridPos(x, H - 4), TileType.Floor);
+                grid.Set(new GridPos(x, 1), TileType.Floor);
+            }
+            grid.Set(spawn, TileType.Floor);
+        }
+        Paint();
+
+        // 3. Guarantee a second route spawn -> island and island -> exit: open more loops until
+        //    blocking the shortest route's channels still leaves a way through.
         var chestPos = new GridPos(cx, cy + 1);
+        var stillClosed = closed.Where(e => !carved.Contains(e)).ToList();
+        while ((!HasSecondRoute(grid, spawn, chestPos) || !HasSecondRoute(grid, chestPos, exit)) && stillClosed.Count > 0)
+        {
+            int i = rng.Next(stillClosed.Count);
+            carved.Add(stillClosed[i]);
+            diggable.Remove(stillClosed[i]);
+            stillClosed.RemoveAt(i);
+            Paint();
+        }
+
+        // 4. Deep-water lakes in the walls, clear of the island, spawn and exit: the octopus
+        //    swims straight across while miners (who would drown) keep to the channels.
+        for (int lake = 0, tries = 0; lake < 4 && tries < 60; tries++)
+        {
+            var c = new GridPos(rng.Next(4, W - 4), rng.Next(4, H - 4));
+            if (c.ChebyshevTo(center) < 6 || c.ChebyshevTo(spawn) < 6 || c.ChebyshevTo(exit) < 6) continue;
+            int r = 1 + rng.Next(2);
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    var p = new GridPos(c.X + dx, c.Y + dy);
+                    if (p.X > 0 && p.Y > 0 && p.X < W - 1 && p.Y < H - 1 && grid.Get(p) == TileType.ImpermeableRock)
+                        grid.Set(p, TileType.DeepWater);
+                }
+            lake++;
+        }
 
         var items = new List<Item>
         {
             new Item(chestPos, ItemKind.BossChest, ItemPlacement.Toolbox),
         };
-
-        // Spawn at the bottom of the south corridor, one row from the border, on a small dry
-        // landing: a water spawn tile is unsafe, so the miner would be moved to the nearest dry
-        // ground instead, which is the octopus's island.
-        var spawn = new GridPos(cx, H - 2);
-        grid.Set(spawn, TileType.Floor);
-        grid.Set(new GridPos(cx + 1, H - 2), TileType.Floor);
 
         return new GeneratedMap
         {
@@ -1024,8 +1093,42 @@ public static class MapGenerator
             Center     = center,
             Items      = items,
             Decoys     = System.Array.Empty<GridPos>(),
-            EscapeTile = new GridPos(cx, 1),   // top of north corridor
+            EscapeTile = exit,   // top of the maze
         };
+    }
+
+    private static (int, int, int, int) EdgeKey(int ax, int ay, int bx, int by) =>
+        (ax, ay, bx, by).CompareTo((bx, by, ax, ay)) <= 0 ? (ax, ay, bx, by) : (bx, by, ax, ay);
+
+    // True if, after blocking the channel tiles of the shortest wadeable route a -> b, b can
+    // still be reached: i.e. there is more than one way through.
+    private static bool HasSecondRoute(TileGrid g, GridPos a, GridPos b)
+    {
+        var prev = WadeBfs(g, a, null);
+        if (!prev.ContainsKey(b)) return false;
+        var path = new HashSet<GridPos>();
+        for (var p = prev[b]; p != a; p = prev[p])
+            if (g.Get(p) == TileType.ShallowWater) path.Add(p);
+        return WadeBfs(g, a, path).ContainsKey(b);
+    }
+
+    private static Dictionary<GridPos, GridPos> WadeBfs(TileGrid g, GridPos from, HashSet<GridPos>? blocked)
+    {
+        var prev = new Dictionary<GridPos, GridPos> { [from] = from };
+        var q = new Queue<GridPos>();
+        q.Enqueue(from);
+        while (q.Count > 0)
+        {
+            var p = q.Dequeue();
+            foreach (var d in Card)
+            {
+                var n = p + d.ToOffset();
+                if (!g.InBounds(n) || blocked?.Contains(n) == true) continue;
+                if (g.Get(n) is not (TileType.Floor or TileType.ShallowWater or TileType.Plank)) continue;
+                if (prev.TryAdd(n, p)) q.Enqueue(n);
+            }
+        }
+        return prev;
     }
 
     private static void PlaceCrystalPatches(TileGrid g, Random rng, int patchCount)

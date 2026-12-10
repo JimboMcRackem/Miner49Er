@@ -62,7 +62,7 @@ public static class SnapshotCodec
 
         w.Write(snap.Octopus is not null);
         if (snap.Octopus is { } oct)
-        { w.Write(oct.X); w.Write(oct.Y); }
+        { w.Write(oct.X); w.Write(oct.Y); w.Write(oct.Hp); w.Write(oct.MaxHp); w.Write(oct.Flashing); }
 
         w.Write(snap.TreasureProgress?.Count ?? 0);
         foreach (var tp in snap.TreasureProgress ?? System.Array.Empty<TreasureProgressSnapshot>())
@@ -202,8 +202,8 @@ public static class SnapshotCodec
         OctopusSnapshot? octopus = null;
         if (r.ReadBoolean())
         {
-            int ox = r.ReadInt32(), oy = r.ReadInt32();
-            octopus = new OctopusSnapshot(ox, oy);
+            int ox = r.ReadInt32(), oy = r.ReadInt32(), ohp = r.ReadInt32(), omax = r.ReadInt32();
+            octopus = new OctopusSnapshot(ox, oy, ohp, omax, r.ReadBoolean());
         }
 
         int tpCount = r.ReadInt32();

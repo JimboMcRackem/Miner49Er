@@ -25,7 +25,7 @@ public readonly record struct ReelChargeSnapshot(int OwnerId, int WallX, int Wal
 /// the tile it became (Floor for mining/blasts, water for the flood).</summary>
 public readonly record struct TileChange(int X, int Y, bool FromBlast, TileType NewType = TileType.Floor);
 
-public readonly record struct OctopusSnapshot(int X, int Y);
+public readonly record struct OctopusSnapshot(int X, int Y, int Hp = 1, int MaxHp = 1, bool Flashing = false);
 
 public readonly record struct TreasureProgressSnapshot(int MinerId, int Found);
 public readonly record struct PlacedChestSnapshot(int MinerId, int X, int Y);

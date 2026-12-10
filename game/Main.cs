@@ -190,6 +190,7 @@ public partial class Main : Node2D
 			if (bossStart)
 			{
 				f1SimCfg.RequireChestForEscape = true;
+				f1SimCfg.PlantThrowsWhenNoWall = true;
 				f1SimCfg.MineEventPool = System.Array.Empty<MineEventKind>();   // the boss arena stays as built
 			}
 			var hostMap = bossStart ? MapGenerator.GenerateBossFloor(floorSeed) : MapGenerator.Generate(hostMapCfg);
@@ -243,7 +244,7 @@ public partial class Main : Node2D
 			}
 			if (bossStart)
 			{
-				sim.AddOctopus(hostMap.Center);
+				sim.AddOctopus(hostMap.Center, Octopus.HpFor(nm.PeerOrder.Length));
 			}
 			else if (nm.MatchMode == GameMode.Expedition)
 			{
@@ -448,7 +449,9 @@ public partial class Main : Node2D
 						string objective;
 						if (nm2.MatchFloor == 51)
 						{
-							objective = "BOSS FLOOR  Reach the chest!";
+							objective = _client.Octopus is { } boss
+								? $"BOSS FLOOR  Octopus {new string('■', boss.Hp)}{new string('□', Math.Max(0, boss.MaxHp - boss.Hp))}   [{InputBindings.Describe(InputBindings.ThrowDynamite)}] throw dynamite"
+								: "BOSS FLOOR  The octopus is slain! Reach the chest!";
 						}
 						else
 						{

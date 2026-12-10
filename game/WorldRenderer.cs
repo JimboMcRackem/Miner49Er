@@ -2389,7 +2389,8 @@ public partial class WorldRenderer : Node2D
 			int octFrame = (int)(Time.GetTicksMsec() / 150u) % 9;
 			var octTex = _octopusIdleTex[octFrame] ?? _octopusIdleTex[0];
 			if (octTex != null)
-				DrawTextureRect(octTex, br, false);
+				DrawTextureRect(octTex, br, false,
+					octSnap.Flashing && (Time.GetTicksMsec() / 80u) % 2 == 0 ? new Color(3f, 3f, 3f) : Colors.White);
 			else
 			{
 				DrawRect(new Rect2(octSnap.X * ts, octSnap.Y * ts, ts, ts), OctopusColor);

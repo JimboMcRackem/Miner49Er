@@ -213,7 +213,7 @@ public sealed partial class Simulation
         return mo;
     }
 
-    public void AddOctopus(GridPos pos) => _octopus = new Octopus(pos);
+    public void AddOctopus(GridPos pos, int hp = 5) => _octopus = new Octopus(pos, hp);
 
     public void AddPortal(PortalSpec spec) =>
         _portals.Add(new Portal { Id = spec.Id, Pos = spec.Pos, Kind = spec.Kind, LinkId = spec.LinkId });
@@ -1343,7 +1343,12 @@ public sealed partial class Simulation
                            && tile == TileType.Floor
                            && !_tripCharges.Any(tc => tc.Pos == target);
 
-        if (!isWallPlant && !isTripMine) return false;
+        if (!isWallPlant && !isTripMine)
+        {
+            if (!Config.PlantThrowsWhenNoWall || m.DynamiteThrowCooldown > 0) return false;
+            TryThrowDynamite(id);
+            return true;
+        }
 
         m.Activity = ActivityKind.Planting;
         m.ActivityTarget = target;
@@ -2309,7 +2314,9 @@ public sealed partial class Simulation
             }
         }
 
-        if (_octopus is { } ocp && ocp.Pos.ChebyshevTo(wallPos) <= Config.BlastKillRadius + blastBonus)
+        // The boss takes several hits; each flashes it briefly invulnerable.
+        if (_octopus is { } ocp && ocp.Pos.ChebyshevTo(wallPos) <= Config.BlastKillRadius + blastBonus
+            && ocp.Hurt())
             _octopus = null;
 
         // Any miner still alive but standing on a crack the blast just dropped falls in.

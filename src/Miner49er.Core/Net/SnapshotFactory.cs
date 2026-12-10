@@ -37,7 +37,7 @@ public static class SnapshotFactory
             .ToList();
 
         OctopusSnapshot? octopus = sim.Octopus is { } oct
-            ? new OctopusSnapshot(oct.Pos.X, oct.Pos.Y)
+            ? new OctopusSnapshot(oct.Pos.X, oct.Pos.Y, oct.Hp, oct.MaxHp, oct.Flashing)
             : null;
 
         var reelCharges = sim.ReelCharges
