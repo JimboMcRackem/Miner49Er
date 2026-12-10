@@ -243,7 +243,7 @@ public partial class Main : Node2D
 			}
 			if (bossStart)
 			{
-				sim.AddOctopus(hostMap.Center);
+				sim.AddOctopus(hostMap.Center, Octopus.HpFor(nm.PeerOrder.Length));
 			}
 			else if (nm.MatchMode == GameMode.Expedition)
 			{
@@ -448,7 +448,9 @@ public partial class Main : Node2D
 						string objective;
 						if (nm2.MatchFloor == 51)
 						{
-							objective = "BOSS FLOOR  Reach the chest!";
+							objective = _client.Octopus is { } boss
+								? $"BOSS FLOOR  Reach the chest!   Octopus {new string('■', boss.Hp)}{new string('□', Math.Max(0, boss.MaxHp - boss.Hp))}"
+								: "BOSS FLOOR  The octopus is slain! Reach the chest!";
 						}
 						else
 						{

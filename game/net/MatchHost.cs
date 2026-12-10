@@ -603,7 +603,7 @@ public partial class MatchHost : Node
 
 		if (newFloor == 51)
 		{
-			newSim.AddOctopus(newMap.Center);
+			newSim.AddOctopus(newMap.Center, Octopus.HpFor(_peerToMiner.Count + _botBrains.Count));
 		}
 		else
 		{

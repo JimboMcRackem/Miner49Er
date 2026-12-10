@@ -124,7 +124,7 @@ public class SnapshotCodecTests
                 new List<MinerSnapshot>(), new List<ChargeSnapshot>(),
                 new List<ItemSnapshot>(), new List<MoldSnapshot>(),
                 new List<MonsterSnapshot>(),
-                Octopus: new OctopusSnapshot(20, 17)),
+                Octopus: new OctopusSnapshot(20, 17, 3, 7, true)),
             new List<TileChange>());
 
         var back = SnapshotCodec.Read(SnapshotCodec.Write(update));
