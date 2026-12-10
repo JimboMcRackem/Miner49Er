@@ -525,6 +525,7 @@ public partial class MatchHost : Node
 			BaseMoveSeconds       = nm.MatchBaseMoveSeconds,
 			Seed                  = floorSeed,
 			RequireChestForEscape = newFloor == 51,
+			PlantThrowsWhenNoWall = newFloor == 51,
 			RockFallsEnabled      = true,   // ceiling collapses at 95% gold, every floor (matches floor 1)
 			MineEventPool         = newFloor == 51 ? System.Array.Empty<MineEventKind>() : nm.MineEventPool(),   // the boss arena stays as built
 			MineEventFirstDelaySeconds = nm.DevEventDelay,

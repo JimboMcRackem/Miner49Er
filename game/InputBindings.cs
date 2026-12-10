@@ -65,6 +65,16 @@ public static class InputBindings
 		Apply(set);
 	}
 
+	// The keyboard key currently bound to an action, for on-screen hints ("G").
+	public static string Describe(string action)
+	{
+		if (InputMap.HasAction(action))
+			foreach (var ev in InputMap.ActionGetEvents(action))
+				if (ev is InputEventKey k)
+					return OS.GetKeycodeString(k.PhysicalKeycode != Key.None ? k.PhysicalKeycode : k.Keycode);
+		return "?";
+	}
+
 	// Snapshot the current InputMap (defaults or already-applied) into a BindingSet.
 	public static BindingSet BuildBindingSet()
 	{

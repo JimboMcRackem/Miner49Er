@@ -64,6 +64,31 @@ public class OctopusBossTests
     public void More_players_means_more_hit_points(int players, int hp)
         => Assert.Equal(hp, Octopus.HpFor(players));
 
+    [Fact]
+    public void On_the_boss_floor_the_plant_key_throws_dynamite_when_there_is_no_wall_to_plant_on()
+    {
+        var grid = new TileGrid(12, 3, TileType.ImpermeableRock);
+        for (int x = 1; x < 11; x++) grid.Set(new GridPos(x, 1), TileType.ShallowWater);
+        var sim = new Simulation(grid, new SimConfig { PlantThrowsWhenNoWall = true });
+        sim.AddMiner(1, new GridPos(1, 1));
+        sim.TryMove(1, Direction.East);   // face along the channel
+        sim.DrainEvents();
+
+        Assert.True(sim.TryStartPlanting(1));
+        Assert.Contains(sim.DrainEvents(), e => e is DynamiteThrown);
+    }
+
+    [Fact]
+    public void Elsewhere_the_plant_key_still_does_nothing_without_a_wall()
+    {
+        var sim = new Simulation(new TileGrid(12, 3, TileType.Floor), new SimConfig());
+        sim.AddMiner(1, new GridPos(1, 1));
+        sim.DrainEvents();
+
+        Assert.False(sim.TryStartPlanting(1));
+        Assert.DoesNotContain(sim.DrainEvents(), e => e is DynamiteThrown);
+    }
+
     // ---- Chasing through a maze ----
 
     [Fact]

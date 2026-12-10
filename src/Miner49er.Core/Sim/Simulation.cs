@@ -1343,7 +1343,12 @@ public sealed partial class Simulation
                            && tile == TileType.Floor
                            && !_tripCharges.Any(tc => tc.Pos == target);
 
-        if (!isWallPlant && !isTripMine) return false;
+        if (!isWallPlant && !isTripMine)
+        {
+            if (!Config.PlantThrowsWhenNoWall || m.DynamiteThrowCooldown > 0) return false;
+            TryThrowDynamite(id);
+            return true;
+        }
 
         m.Activity = ActivityKind.Planting;
         m.ActivityTarget = target;
